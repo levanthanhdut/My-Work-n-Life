@@ -307,6 +307,14 @@
       <input id="wLibName" placeholder="Lib name">
       <input id="wCellName" placeholder="Cell name">
       <input id="wDesignerName" placeholder="Designer name">
+      <div class="wday-row" id="wChecks" style="flex-basis:100%;margin-top:0">
+        <label class="wday"><input type="checkbox" value="DRC">DRC</label>
+        <label class="wday"><input type="checkbox" value="LVS">LVS</label>
+        <label class="wday"><input type="checkbox" value="ANT">ANT</label>
+        <label class="wday"><input type="checkbox" value="PERC">PERC</label>
+        <label class="wday"><input type="checkbox" value="MLP">MLP</label>
+        <label class="wday"><input type="checkbox" value="XOR">XOR</label>
+      </div>
     </div>
     <div class="row" style="margin-top:8px">
       <button id="submit"></button>
@@ -450,6 +458,7 @@
       libName: t.libName || '',
       cellName: t.cellName || '',
       designerName: t.designerName || '',
+      checks: t.checks || '',
       startDate: cleanDate(t.startDate),
       deadline: cleanDate(t.deadline)
     };
@@ -957,17 +966,26 @@
       t.cellName && 'Cell: ' + t.cellName,
       t.designerName && 'Designer: ' + t.designerName
     ].filter(Boolean);
-    return parts.length ? `<span class="badge">🧩 ${esc(parts.join(' · '))}</span>` : '';
+    const checks = t.checks ? `<span class="badge">☑ ${esc(t.checks.split(',').join(' · '))}</span>` : '';
+    const info = parts.length ? `<span class="badge">🧩 ${esc(parts.join(' · '))}</span>` : '';
+    return info + checks;
   };
 
   function resetForm() {
     editingId = null;
-    $('title').value = ''; $('notes').value = ''; $('deadline').value = ''; $('startDate').value = ''; $('project').value = ''; $('subProject').value = ''; $('repeat').value = ''; setSelectedDays([]); toggleRepeatUI(); ['wLibName','wCellName','wDesignerName'].forEach(id => { $(id).value = ''; });
+    $('title').value = ''; $('notes').value = ''; $('deadline').value = ''; $('startDate').value = ''; $('project').value = ''; $('subProject').value = ''; $('repeat').value = ''; setSelectedDays([]); toggleRepeatUI(); ['wLibName','wCellName','wDesignerName'].forEach(id => { $(id).value = ''; }); setChecks('');
     $('status').value = 'Chưa làm'; $('priority').value = 'Trung';
     $('submit').textContent = L('add');
     $('formTitle').textContent = L('formNew');
   }
 
+  function selectedChecks() {
+    return [...document.querySelectorAll('#wChecks input:checked')].map(i => i.value).join(',');
+  }
+  function setChecks(str) {
+    const list = (str || '').split(',').filter(Boolean);
+    document.querySelectorAll('#wChecks input').forEach(i => { i.checked = list.includes(i.value); });
+  }
   function isWorkProject(p) { return String(p || '').trim().toLowerCase() === 'work'; }
   function toggleWorkFields() {
     $('workFields').style.display = isWorkProject($('project').value) ? '' : 'none';
@@ -1029,6 +1047,7 @@
       libName: isWorkProject($('project').value) ? $('wLibName').value.trim() : '',
       cellName: isWorkProject($('project').value) ? $('wCellName').value.trim() : '',
       designerName: isWorkProject($('project').value) ? $('wDesignerName').value.trim() : '',
+      checks: isWorkProject($('project').value) ? selectedChecks() : '',
       status: $('status').value,
       priority: $('priority').value,
       startDate: $('startDate').value,
@@ -1066,6 +1085,7 @@
     toggleRepeatUI();
     $('wLibName').value = t.libName || '';
     $('wCellName').value = t.cellName || ''; $('wDesignerName').value = t.designerName || '';
+    setChecks(t.checks || '');
     $('notes').value = t.notes || ''; $('deadline').value = t.deadline || '';
     $('startDate').value = t.startDate || '';
     $('status').value = t.status; $('priority').value = t.priority;
