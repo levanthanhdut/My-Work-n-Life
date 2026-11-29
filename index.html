@@ -241,6 +241,14 @@
     .kcard .kc-head { padding:9px 8px; }
     .kcard .kc-more { min-height:34px; min-width:34px; font-size:1.2rem; }
   }
+
+  /* Điện thoại: Kanban xếp dọc, lần lượt Chưa làm -> Đang làm -> Hoàn thành */
+  @media (max-width:800px) {
+    .board { display:flex; flex-direction:column; gap:14px; overflow:visible; scroll-snap-type:none; padding-bottom:0; }
+    .col { max-height:none; overflow:visible; scroll-snap-align:none; flex:none; }
+    .col h3 { position:static; }
+    .col .items { overflow:visible; flex:none; }
+  }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
