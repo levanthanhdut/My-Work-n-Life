@@ -91,7 +91,7 @@
 
   /* Gantt */
   .g-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--card); -webkit-overflow-scrolling:touch; }
-  .g-inner { position:relative; width:max-content; }
+  .g-inner { position:relative; width:max-content; min-width:100%; }
   .g-head, .g-row { display:flex; }
   .g-head { background:var(--surface); border-bottom:1px solid var(--border); }
   .g-row { height:38px; border-bottom:1px solid var(--border); }
@@ -99,7 +99,7 @@
   .g-head .g-label { background:var(--surface); font-weight:600; color:var(--muted); }
   .g-proj, .g-proj .g-label { background:var(--soft); }
   .g-proj .g-label { font-weight:700; color:var(--primary); }
-  .g-track { position:relative; height:100%; flex:0 0 auto; }
+  .g-track { position:relative; height:100%; flex:1 0 auto; }
   .g-months, .g-days { display:flex; height:22px; align-items:center; font-size:.72rem; color:var(--muted); }
   .g-months > div { height:100%; display:flex; align-items:center; padding-left:6px; font-weight:600; border-right:1px solid var(--border); overflow:hidden; white-space:nowrap; flex:0 0 auto; }
   .g-days > div { flex:0 0 auto; text-align:center; border-right:1px solid var(--border); }
