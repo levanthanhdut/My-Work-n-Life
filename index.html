@@ -726,6 +726,13 @@
       </div>`).join('');
   }
 
+  // Việc đã xong trong 7 ngày gần đây (tính theo lần cập nhật cuối)
+  const DONE_DAYS = 7;
+  function isRecentDone(t) {
+    const ts = Date.parse(t.updatedAt);
+    return Number.isFinite(ts) && (Date.now() - ts) / 86400000 <= DONE_DAYS;
+  }
+
   // Trạng thái thẻ Kanban: thẻ nào đang mở chi tiết, thẻ nào đang mở menu
   const kOpen = new Set();
   let kMenu = null;
@@ -739,7 +746,7 @@
   function renderKanban(list) {
     document.querySelectorAll('.col').forEach((col, i) => {
       const status = col.dataset.status;
-      const items = list.filter(t => t.status === status);
+      const items = list.filter(t => t.status === status && (status !== 'Hoàn thành' || $('showDone').checked || isRecentDone(t)));
       $('c' + i).textContent = items.length;
       col.querySelector('.items').innerHTML = items.length ? items.map(t => {
         const open = kOpen.has(t.id);
@@ -808,13 +815,8 @@
 
   function renderGantt(list) {
     // Việc lặp lại đã hoàn thành được ẩn khỏi Gantt (Kanban và danh sách vẫn hiển thị đầy đủ)
-    // Việc đã xong: chỉ hiện trong 7 ngày gần đây (tính theo lần cập nhật cuối); cũ hơn thì ẩn trừ khi bật "Hiện tất cả"
-    const DONE_DAYS = 7;
-    const recentDone = t => {
-      const ts = Date.parse(t.updatedAt);
-      return Number.isFinite(ts) && (Date.now() - ts) / 86400000 <= DONE_DAYS;
-    };
-    const plain = list.filter(t => t.status !== 'Hoàn thành' || $('showDone').checked || recentDone(t));
+    // Gantt: ẩn việc đã xong (trừ khi bật "Hiện tất cả việc đã xong")
+    const plain = list.filter(t => t.status !== 'Hoàn thành' || $('showDone').checked);
     const dated = plain.filter(t => t.startDate || t.deadline);
     const undated = plain.length - dated.length;
     $('noDateNote').textContent = undated ? L('noDate')(undated) : '';
