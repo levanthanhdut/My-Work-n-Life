@@ -222,6 +222,25 @@
     .kcard .actions button.icon-btn { min-height:34px; padding:4px 10px; font-size:1rem; }
     .kcard .t { font-size:.95rem; }
   }
+
+  /* ===== KANBAN: thẻ gọn, chi tiết và menu khi cần ===== */
+  .kcard { position:relative; padding:0; }
+  .kcard .kc-head { display:flex; align-items:center; gap:6px; padding:7px 8px; cursor:pointer; }
+  .kcard .kc-dot { width:8px; height:8px; border-radius:50%; flex:0 0 auto; }
+  .kcard .kc-title { flex:1; min-width:0; font-size:.88rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kcard .kc-more { background:transparent; color:var(--muted); padding:0 6px; min-height:0; font-size:1.1rem; line-height:1; }
+  .kcard .kc-more:hover { color:var(--text); opacity:1; }
+  .kcard .kc-det { padding:0 10px 8px 24px; font-size:.78rem; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .kcard .kc-meta { display:flex; gap:4px; flex-wrap:wrap; }
+  .kcard .kc-menu { position:absolute; right:6px; top:30px; z-index:5; background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.25); display:flex; flex-direction:column; min-width:150px; padding:4px; }
+  .kcard .kc-menu button { background:transparent; color:var(--text); text-align:left; padding:6px 10px; border-radius:6px; font-size:.85rem; min-height:32px; }
+  .kcard .kc-menu button:hover { background:var(--soft); opacity:1; }
+  .kcard .kc-menu button.kc-danger { color:var(--danger); }
+  .kcard .drag-handle { font-size:.9rem; }
+  @media (max-width:800px) {
+    .kcard .kc-head { padding:9px 8px; }
+    .kcard .kc-more { min-height:34px; min-width:34px; font-size:1.2rem; }
+  }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -699,29 +718,52 @@
       </div>`).join('');
   }
 
+  // Trạng thái thẻ Kanban: thẻ nào đang mở chi tiết, thẻ nào đang mở menu
+  const kOpen = new Set();
+  let kMenu = null;
+  window.toggleCard = id => { if (kOpen.has(id)) kOpen.delete(id); else kOpen.add(id); render(); };
+  window.toggleMenu = id => { kMenu = kMenu === id ? null : id; render(); };
+  document.addEventListener('click', e => {
+    if (kMenu && !e.target.closest('.kc-more') && !e.target.closest('.kc-menu')) { kMenu = null; render(); }
+  });
+  const PRIORITY_COLOR = { 'Cao': '#dc2626', 'Trung': '#f59e0b', 'Thấp': '#16a34a' };
+
   function renderKanban(list) {
     document.querySelectorAll('.col').forEach((col, i) => {
       const status = col.dataset.status;
       const items = list.filter(t => t.status === status);
       $('c' + i).textContent = items.length;
-      col.querySelector('.items').innerHTML = items.length ? items.map(t => `
-        <div class="kcard ${isOverdue(t) ? 'overdue' : ''}" data-id="${t.id}">
-          <div class="t"><span class="drag-handle" draggable="true" ondragstart="onDragStart(event)" title="Kéo để chuyển cột">⠿</span>${esc(t.title)}</div>
-          <div class="meta">
-            <span class="badge">${esc(pName(projectOf(t)))}</span>${t.subProject ? `<span class="badge">↳ ${esc(t.subProject)}</span>` : ''}
-            <span class="badge p-${esc(t.priority)}">${esc(pLabel(t.priority))}</span>${t.repeat ? `<span class="badge">${repLabel(t.repeat)}</span>` : ''}${workInfo(t)}
-            <span class="${isOverdue(t) ? 'overdue-text' : ''}" style="${isOverdue(t) ? 'color:var(--danger);font-weight:600' : ''}">
-              ${t.deadline ? '📅 ' + esc(t.deadline) : ''}
-            </span>
+      col.querySelector('.items').innerHTML = items.length ? items.map(t => {
+        const open = kOpen.has(t.id);
+        const menu = kMenu === t.id;
+        const details = open ? `
+          <div class="kc-det">
+            <div class="kc-meta">
+              <span class="badge">${esc(pName(projectOf(t)))}</span>${t.subProject ? `<span class="badge">↳ ${esc(t.subProject)}</span>` : ''}
+              <span class="badge">${esc(pLabel(t.priority))}</span>${t.repeat ? `<span class="badge">${repLabel(t.repeat)}</span>` : ''}${workInfo(t)}
+            </div>
+            <div class="${isOverdue(t) ? 'overdue-text' : ''}" style="${isOverdue(t) ? 'color:var(--danger);font-weight:600' : ''}">${t.deadline ? '📅 ' + esc(t.deadline) : ''}</div>
+            ${t.notes ? `<div class="n">${esc(t.notes)}</div>` : ''}
+          </div>` : '';
+        const menuHtml = menu ? `
+          <div class="kc-menu">
+            <button onclick="kMenu=null;startEdit('${t.id}')">✏️ ${L('edit')}</button>
+            <button onclick="kMenu=null;duplicateTask('${t.id}')">📄 ${L('dup')}</button>
+            ${t.status !== 'Hoàn thành' ? `<button onclick="kMenu=null;changeStatus('${t.id}', 'Hoàn thành')">✅ ${L('st_done')}</button>` : ''}
+            <button class="kc-danger" onclick="kMenu=null;removeTask('${t.id}')">🗑️ ${L('del')}</button>
+          </div>` : '';
+        return `
+        <div class="kcard ${isOverdue(t) ? 'overdue' : ''} ${open ? 'open' : ''}" data-id="${t.id}">
+          <div class="kc-head" onclick="toggleCard('${t.id}')">
+            <span class="drag-handle" draggable="true" ondragstart="onDragStart(event)" title="Kéo để chuyển cột" onclick="event.stopPropagation()">⠿</span>
+            <span class="kc-dot" style="background:${PRIORITY_COLOR[t.priority] || '#94a3b8'}"></span>
+            <span class="kc-title">${esc(t.title)}</span>
+            <button class="kc-more" title="⋯" onclick="event.stopPropagation();toggleMenu('${t.id}')">⋯</button>
           </div>
-          ${t.notes ? `<div class="n">${esc(t.notes)}</div>` : ''}
-          <div class="actions">
-            <button class="secondary icon-btn" title="${L('edit')}" onclick="startEdit('${t.id}')">✏️</button>
-            <button class="secondary icon-btn" title="${L('dup')}" onclick="duplicateTask('${t.id}')">📄</button>
-            ${t.status !== 'Hoàn thành' ? `<button class="icon-btn ok" title="${L('st_done')}" onclick="changeStatus('${t.id}', 'Hoàn thành')">✅</button>` : ''}
-            <button class="danger icon-btn" title="${L('del')}" onclick="removeTask('${t.id}')">🗑️</button>
-          </div>
-        </div>`).join('') : `<div class="empty" style="padding:12px">${L('dropHere')}</div>`;
+          ${details}
+          ${menuHtml}
+        </div>`;
+      }).join('') : `<div class="empty" style="padding:12px">${L('dropHere')}</div>`;
     });
   }
 
@@ -784,7 +826,7 @@
       winMax = Math.max(...spans.map(x => x[1])) + 2;
     } else {
       winMin = base + ganttOffset * 7;
-      winMax = winMin + 20;
+      winMax = winMin + 27;   // 28 ngày = 4 tuần
     }
     // Thanh trượt chỉ dùng khi xem cửa sổ 3 tuần
     $('ganttSlider').disabled = showAll;
