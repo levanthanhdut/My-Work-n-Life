@@ -794,7 +794,7 @@
 
   // ===== GANTT =====
   const ganttLabelW = () => (window.matchMedia('(max-width:640px)').matches ? 170 : 300); // khớp với CSS .g-label
-  const DAY_PX = 26;           // chiều rộng một ngày trên trục thời gian
+  let DAY_PX = 26;             // chiều rộng một ngày trên trục thời gian (tự điều chỉnh để vừa khung)
   const dayNum = s => Date.parse(s + 'T00:00:00Z') / 86400000;
   const dayToDate = n => new Date(n * 86400000);
 
@@ -826,7 +826,7 @@
       winMax = Math.max(...spans.map(x => x[1])) + 2;
     } else {
       winMin = base + ganttOffset * 7;
-      winMax = winMin + 27;   // 28 ngày = 4 tuần
+      winMax = winMin + (window.matchMedia('(max-width:640px)').matches ? 20 : 27);   // PC 4 tuần, điện thoại 3 tuần
     }
     // Thanh trượt chỉ dùng khi xem cửa sổ 3 tuần
     $('ganttSlider').disabled = showAll;
@@ -841,6 +841,8 @@
     const min = winMin;
     const max = winMax;
     const N = max - min + 1;
+    const availW = ($('gantt').clientWidth || 0) - ganttLabelW();
+    DAY_PX = Math.max(26, Math.floor(availW / N));
     const fmtDay = n => { const p = dayStr(n).split('-'); return p[2] + '/' + p[1]; };
     $('ganttRange').textContent = fmtDay(min) + ' – ' + fmtDay(max);
     $('gantt').dataset.min = min;
