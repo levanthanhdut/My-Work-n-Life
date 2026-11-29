@@ -569,7 +569,8 @@
     );
     // Danh sách và Kanban: ưu tiên Cao lên trước, cùng mức thì theo hạn chót
     const rank = t => ({ 'Cao': 0, 'Trung': 1, 'Thấp': 2 }[t.priority] ?? 3);
-    return list.sort((a, b) => (rank(a) - rank(b)) || (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+    const sRank = t => ({ 'Đang làm': 0, 'Chưa làm': 1, 'Hoàn thành': 2 }[t.status] ?? 3);
+    return list.sort((a, b) => (sRank(a) - sRank(b)) || (rank(a) - rank(b)) || (a.deadline || '9999').localeCompare(b.deadline || '9999'));
   }
 
   function isOverdue(t) { return t.deadline && t.deadline < today() && t.status !== 'Hoàn thành'; }
@@ -734,9 +735,12 @@
 
     // Sắp xếp: ưu tiên Cao lên trước, cùng mức ưu tiên thì theo ngày bắt đầu
     const PRIORITY_RANK = { 'Cao': 0, 'Trung': 1, 'Thấp': 2 };
-    const byPriority = (a, b) => ((PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3)) || (a.s - b.s);
+    const STATUS_RANK = { 'Đang làm': 0, 'Chưa làm': 1, 'Hoàn thành': 2 };
+    // Thứ tự: đang làm -> chưa làm; trong cùng trạng thái thì theo mức ưu tiên
+    const taskRank = t => (STATUS_RANK[t.status] ?? 3) * 10 + (PRIORITY_RANK[t.priority] ?? 3);
+    const byPriority = (a, b) => (taskRank(a) - taskRank(b)) || (a.s - b.s);
     // Mức ưu tiên cao nhất trong một nhóm (dùng để xếp dự án / sub-project)
-    const topRank = arr => Math.min(...arr.map(t => PRIORITY_RANK[t.priority] ?? 3));
+    const topRank = arr => Math.min(...arr.map(taskRank));
 
     // Nhóm theo dự án, rồi theo sub-project
     const groups = {};
