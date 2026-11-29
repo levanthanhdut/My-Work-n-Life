@@ -855,14 +855,15 @@
     const min = winMin;
     const max = winMax;
     const N = max - min + 1;
-    const availW = ($('gantt').clientWidth || 0) - ganttLabelW();
+    const pageW = Math.min(1200, window.innerWidth - 24) - 42;   // chiều rộng khung trang trừ lề
+    const availW = pageW - ganttLabelW();
     DAY_PX = Math.max(26, Math.floor(availW / N));
     const fmtDay = n => { const p = dayStr(n).split('-'); return p[2] + '/' + p[1]; };
     $('ganttRange').textContent = fmtDay(min) + ' – ' + fmtDay(max);
     $('gantt').dataset.min = min;
     const W = N * DAY_PX;
     // Căn khung trang theo độ dài Gantt: rộng tối thiểu 1200px, mở rộng khi biểu đồ dài hơn (tối đa bằng màn hình)
-    const wantW = ganttLabelW() + W + 60;
+    const wantW = ganttLabelW() + N * 26 + 60;
     const isPhone = window.matchMedia('(max-width:640px)').matches;
     $('mainView').style.maxWidth = isPhone ? '' : Math.min(Math.max(1200, wantW), window.innerWidth - 24) + 'px';
 
