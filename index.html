@@ -271,7 +271,7 @@
         <span id="noDateNote"></span>
       </div>
       <div class="g-nav">
-        <button id="ganttToday" class="secondary" data-i18n="legendToday"></button>
+        <button id="ganttToday" class="secondary" data-i18n="ganttStart"></button>
         <input type="range" id="ganttSlider" min="-26" max="26" step="1" value="0">
         <span id="ganttRange"></span>
       </div>
@@ -385,7 +385,7 @@
       signOut:'Đăng xuất', loginNotConfigured:'Chưa cấu hình Google Client ID trong file.',
       sync_expired:'⚠️ Phiên đăng nhập đã hết hạn, đang làm mới...',
       addTask:'+ Thêm công việc', reloadBtn:'🔄 Tải lại từ Sheet', themeTitle:'Đổi giao diện',
-      searchPh:'🔍 Tìm theo tên hoặc ghi chú', allStatus:'Tất cả trạng thái', allProjects:'Tất cả dự án', allSubs:'Tất cả sub-project', subPh:'Sub-project (tùy chọn)', repeatLabel:'Lặp lại', dup:'Nhân bản', showDone:'Hiện việc đã xong', undoTitle:'Hoàn tác (Ctrl+Z)', dupSuffix:' (bản sao)', rep_none:'Không lặp', rep_daily:'Hàng ngày', rep_weekly:'Hàng tuần', rep_monthly:'Hàng tháng', rep_wdays:'Hàng tuần theo thứ', dayErr:'Hãy chọn ít nhất một ngày trong tuần',
+      searchPh:'🔍 Tìm theo tên hoặc ghi chú', allStatus:'Tất cả trạng thái', allProjects:'Tất cả dự án', allSubs:'Tất cả sub-project', subPh:'Sub-project (tùy chọn)', repeatLabel:'Lặp lại', dup:'Nhân bản', showDone:'Hiện việc đã xong', undoTitle:'Hoàn tác (Ctrl+Z)', ganttStart:'Từ việc sớm nhất', dupSuffix:' (bản sao)', rep_none:'Không lặp', rep_daily:'Hàng ngày', rep_weekly:'Hàng tuần', rep_monthly:'Hàng tháng', rep_wdays:'Hàng tuần theo thứ', dayErr:'Hãy chọn ít nhất một ngày trong tuần',
       st_todo:'Chưa làm', st_doing:'Đang làm', st_done:'Hoàn thành',
       pr_high:'Cao', pr_mid:'Trung', pr_low:'Thấp', noProject:'Chưa phân loại',
       projectProgress:'📁 Tiến độ theo dự án', noProjects:'Chưa có dự án nào',
@@ -418,7 +418,7 @@
       signOut:'Sign out', loginNotConfigured:'Google Client ID is not configured in the file.',
       sync_expired:'⚠️ Session expired, refreshing...',
       addTask:'+ Add task', reloadBtn:'🔄 Reload from Sheet', themeTitle:'Change theme',
-      searchPh:'🔍 Search by name or notes', allStatus:'All statuses', allProjects:'All projects', allSubs:'All sub-projects', subPh:'Sub-project (optional)', repeatLabel:'Repeat', dup:'Duplicate', showDone:'Show completed', undoTitle:'Undo (Ctrl+Z)', dupSuffix:' (copy)', rep_none:'No repeat', rep_daily:'Daily', rep_weekly:'Weekly', rep_monthly:'Monthly', rep_wdays:'Weekly on days', dayErr:'Please select at least one weekday',
+      searchPh:'🔍 Search by name or notes', allStatus:'All statuses', allProjects:'All projects', allSubs:'All sub-projects', subPh:'Sub-project (optional)', repeatLabel:'Repeat', dup:'Duplicate', showDone:'Show completed', undoTitle:'Undo (Ctrl+Z)', ganttStart:'From earliest task', dupSuffix:' (copy)', rep_none:'No repeat', rep_daily:'Daily', rep_weekly:'Weekly', rep_monthly:'Monthly', rep_wdays:'Weekly on days', dayErr:'Please select at least one weekday',
       st_todo:'To do', st_doing:'In progress', st_done:'Done',
       pr_high:'High', pr_mid:'Medium', pr_low:'Low', noProject:'Uncategorized',
       projectProgress:'📁 Project progress', noProjects:'No projects yet',
@@ -770,8 +770,24 @@
 
     // Chuẩn hóa khoảng thời gian cho từng việc
     // Hiển thị 3 tuần: từ 7 ngày trước hôm nay đến hết 21 ngày
-    const winMin = dayNum(today()) - 7 + ganttOffset * 7;
-    const winMax = winMin + 20;
+    const startDays = dated.map(t => dayNum(t.startDate || t.deadline)).filter(Number.isFinite);
+    const base = startDays.length ? Math.min(...startDays) : dayNum(today());
+    const showAll = $('showDone').checked;
+    // Khi bật "Hiện việc đã xong": hiển thị toàn bộ khoảng thời gian của mọi việc
+    const spans = dated.map(t => {
+      const a = dayNum(t.startDate || t.deadline);
+      return [a, Math.max(a, dayNum(t.deadline || t.startDate))];
+    }).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+    let winMin, winMax;
+    if (showAll && spans.length) {
+      winMin = Math.min(...spans.map(x => x[0])) - 2;
+      winMax = Math.max(...spans.map(x => x[1])) + 2;
+    } else {
+      winMin = base + ganttOffset * 7;
+      winMax = winMin + 20;
+    }
+    // Thanh trượt chỉ dùng khi xem cửa sổ 3 tuần
+    $('ganttSlider').disabled = showAll;
     const items = dated.map(t => {
       const s = dayNum(t.startDate || t.deadline);
       const e = Math.max(s, dayNum(t.deadline || t.startDate));
@@ -787,6 +803,10 @@
     $('ganttRange').textContent = fmtDay(min) + ' – ' + fmtDay(max);
     $('gantt').dataset.min = min;
     const W = N * DAY_PX;
+    // Căn khung trang theo độ dài Gantt: rộng tối thiểu 1200px, mở rộng khi biểu đồ dài hơn (tối đa bằng màn hình)
+    const wantW = ganttLabelW() + W + 60;
+    const isPhone = window.matchMedia('(max-width:640px)').matches;
+    $('mainView').style.maxWidth = isPhone ? '' : Math.min(Math.max(1200, wantW), window.innerWidth - 24) + 'px';
 
     // Header: nhóm theo tháng và ngày
     const monthSegs = [];
@@ -819,15 +839,20 @@
 
     const taskRow = t => {
       const cls = isOverdue(t) ? 'b-over' : t.status === 'Hoàn thành' ? 'b-done' : t.status === 'Đang làm' ? 'b-doing' : 'b-todo';
-      const left = (t.s - min) * DAY_PX;
-      const width = (t.e - t.s + 1) * DAY_PX;
+      // Chỉ vẽ phần thanh nằm trong khung thời gian đang xem
+      const vs = Math.max(t.s, winMin);
+      const ve = Math.min(t.e, winMax);
+      const left = (vs - min) * DAY_PX;
+      const width = Math.max(DAY_PX, (ve - vs + 1) * DAY_PX);
+      const clipL = t.s < winMin;
+      const clipR = t.e > winMax;
       const range = (t.startDate || '?') + ' → ' + (t.deadline || '?');
       return `<div class="g-row">
         <div class="g-label" title="${esc(t.title)}">${esc(t.title)}</div>
         <div class="g-track" style="width:${W}px">
           <div class="g-bar ${cls}" data-id="${t.id}" style="left:${left}px;width:${width}px"
                title="${esc(t.title)} | ${esc(range)} | ${esc(t.status)}"
-               onclick="startEdit('${t.id}')"><span class="g-handle l"></span><span class="g-handle r"></span>${esc(t.title)}</div>
+               onclick="startEdit('${t.id}')"><span class="g-handle l"></span><span class="g-handle r"></span>${clipL ? '◀ ' : ''}${esc(t.title)}${clipR ? ' ▶' : ''}</div>
         </div>
       </div>`;
     };
@@ -1255,6 +1280,7 @@
   $('themeSelect').onchange = e => applyTheme(e.target.value);
   applyTheme(localStorage.getItem('theme') || 'minimal');
   window.matchMedia('(max-width:640px)').addEventListener('change', render);
+  window.addEventListener('resize', render);
   // ===== ĐĂNG NHẬP GOOGLE =====
   function userKey() { return 'tasks_' + (user ? user.sub : 'guest'); }
   function authPayload() { return { idToken }; }
