@@ -124,6 +124,10 @@
   .g-today { position:absolute; top:0; bottom:0; width:2px; background:var(--warn); z-index:1; pointer-events:none; }
   .g-body { position:relative; }
   .g-legend { display:flex; gap:12px; flex-wrap:wrap; font-size:.8rem; color:var(--muted); margin-bottom:10px; align-items:center; }
+  .g-nav { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .g-nav input[type=range] { flex:1 1 220px; min-width:120px; padding:0; }
+  .g-nav button { padding:4px 12px; }
+  #ganttRange { font-size:.85rem; color:var(--muted); white-space:nowrap; }
   .g-legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:4px; vertical-align:-2px; }
 
   /* Sub-project */
@@ -265,6 +269,11 @@
         <span><i style="background:#f59e0b"></i><span data-i18n="legendToday"></span></span>
         <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="showDone"><span data-i18n="showDone"></span></label>
         <span id="noDateNote"></span>
+      </div>
+      <div class="g-nav">
+        <button id="ganttToday" class="secondary" data-i18n="legendToday"></button>
+        <input type="range" id="ganttSlider" min="-26" max="26" step="1" value="0">
+        <span id="ganttRange"></span>
       </div>
       <div id="gantt"></div>
     </div>
@@ -760,17 +769,22 @@
     }
 
     // Chuẩn hóa khoảng thời gian cho từng việc
+    // Hiển thị 3 tuần: từ 7 ngày trước hôm nay đến hết 21 ngày
+    const winMin = dayNum(today()) - 7 + ganttOffset * 7;
+    const winMax = winMin + 20;
     const items = dated.map(t => {
       const s = dayNum(t.startDate || t.deadline);
       const e = Math.max(s, dayNum(t.deadline || t.startDate));
       return { ...t, s, e };
-    }).filter(i => Number.isFinite(i.s) && Number.isFinite(i.e));
+    }).filter(i => Number.isFinite(i.s) && Number.isFinite(i.e) && i.e >= winMin && i.s <= winMax);
 
     // Khoảng thời gian hiển thị: bao trọn mọi việc và hôm nay, đệm 2 ngày mỗi bên
     const todayN = dayNum(today());
-    const min = Math.min(...items.map(i => i.s), todayN) - 2;
-    const max = Math.max(...items.map(i => i.e), todayN) + 2;
+    const min = winMin;
+    const max = winMax;
     const N = max - min + 1;
+    const fmtDay = n => { const p = dayStr(n).split('-'); return p[2] + '/' + p[1]; };
+    $('ganttRange').textContent = fmtDay(min) + ' – ' + fmtDay(max);
     $('gantt').dataset.min = min;
     const W = N * DAY_PX;
 
@@ -858,6 +872,21 @@
         </div>
       </div>`;
   }
+
+  // ===== THANH TRƯỢT CỬA SỔ 3 TUẦN =====
+  let ganttOffset = Number(localStorage.getItem('ganttOffset') || 0);
+  $('ganttSlider').value = ganttOffset;
+  $('ganttSlider').oninput = e => {
+    ganttOffset = Number(e.target.value);
+    localStorage.setItem('ganttOffset', String(ganttOffset));
+    render();
+  };
+  $('ganttToday').onclick = () => {
+    ganttOffset = 0;
+    $('ganttSlider').value = 0;
+    localStorage.setItem('ganttOffset', '0');
+    render();
+  };
 
   // ===== ĐƯỜNG DỌC THEO CHUỘT: hiển thị ngày tương ứng =====
   $('gantt').addEventListener('pointermove', e => {
