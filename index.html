@@ -318,8 +318,8 @@
       </div>
     <div id="listView" style="margin-top:20px">
       <div class="stats" id="stats" style="margin-bottom:14px"></div>
-      <h3 style="margin:0 0 10px;font-size:.95rem" data-i18n="listTitle"></h3>
-      <div id="taskList" class="task-list"></div>
+      <h3 id="listToggle" style="margin:0 0 10px;font-size:.95rem;cursor:pointer;user-select:none"><span data-i18n="listTitle"></span> <span id="listChevron"></span></h3>
+      <div id="taskList" class="task-list" style="display:none"></div>
     </div>
   </section>
 
@@ -412,7 +412,7 @@
       signOut:'Đăng xuất', loginNotConfigured:'Chưa cấu hình Google Client ID trong file.',
       sync_expired:'⚠️ Phiên đăng nhập đã hết hạn, đang làm mới...',
       addTask:'+ Thêm công việc', reloadBtn:'🔄 Tải lại từ Sheet', themeTitle:'Đổi giao diện',
-      searchPh:'🔍 Tìm theo tên hoặc ghi chú', allStatus:'Tất cả trạng thái', allProjects:'Tất cả dự án', allSubs:'Tất cả sub-project', subPh:'Sub-project (tùy chọn)', repeatLabel:'Lặp lại', dup:'Nhân bản', showDone:'Hiện việc đã xong', undoTitle:'Hoàn tác (Ctrl+Z)', ganttStart:'Từ việc sớm nhất', dupSuffix:' (bản sao)', rep_none:'Không lặp', rep_daily:'Hàng ngày', rep_weekly:'Hàng tuần', rep_monthly:'Hàng tháng', rep_wdays:'Hàng tuần theo thứ', dayErr:'Hãy chọn ít nhất một ngày trong tuần',
+      searchPh:'🔍 Tìm theo tên hoặc ghi chú', allStatus:'Tất cả trạng thái', allProjects:'Tất cả dự án', allSubs:'Tất cả sub-project', subPh:'Sub-project (tùy chọn)', repeatLabel:'Lặp lại', dup:'Nhân bản', showDone:'Hiện tất cả việc đã xong', undoTitle:'Hoàn tác (Ctrl+Z)', ganttStart:'Từ việc sớm nhất', dupSuffix:' (bản sao)', rep_none:'Không lặp', rep_daily:'Hàng ngày', rep_weekly:'Hàng tuần', rep_monthly:'Hàng tháng', rep_wdays:'Hàng tuần theo thứ', dayErr:'Hãy chọn ít nhất một ngày trong tuần',
       st_todo:'Chưa làm', st_doing:'Đang làm', st_done:'Hoàn thành',
       pr_high:'Cao', pr_mid:'Trung', pr_low:'Thấp', noProject:'Chưa phân loại',
       projectProgress:'📁 Tiến độ theo dự án', noProjects:'Chưa có dự án nào',
@@ -445,7 +445,7 @@
       signOut:'Sign out', loginNotConfigured:'Google Client ID is not configured in the file.',
       sync_expired:'⚠️ Session expired, refreshing...',
       addTask:'+ Add task', reloadBtn:'🔄 Reload from Sheet', themeTitle:'Change theme',
-      searchPh:'🔍 Search by name or notes', allStatus:'All statuses', allProjects:'All projects', allSubs:'All sub-projects', subPh:'Sub-project (optional)', repeatLabel:'Repeat', dup:'Duplicate', showDone:'Show completed', undoTitle:'Undo (Ctrl+Z)', ganttStart:'From earliest task', dupSuffix:' (copy)', rep_none:'No repeat', rep_daily:'Daily', rep_weekly:'Weekly', rep_monthly:'Monthly', rep_wdays:'Weekly on days', dayErr:'Please select at least one weekday',
+      searchPh:'🔍 Search by name or notes', allStatus:'All statuses', allProjects:'All projects', allSubs:'All sub-projects', subPh:'Sub-project (optional)', repeatLabel:'Repeat', dup:'Duplicate', showDone:'Show all completed', undoTitle:'Undo (Ctrl+Z)', ganttStart:'From earliest task', dupSuffix:' (copy)', rep_none:'No repeat', rep_daily:'Daily', rep_weekly:'Weekly', rep_monthly:'Monthly', rep_wdays:'Weekly on days', dayErr:'Please select at least one weekday',
       st_todo:'To do', st_doing:'In progress', st_done:'Done',
       pr_high:'High', pr_mid:'Medium', pr_low:'Low', noProject:'Uncategorized',
       projectProgress:'📁 Project progress', noProjects:'No projects yet',
@@ -808,7 +808,13 @@
 
   function renderGantt(list) {
     // Việc lặp lại đã hoàn thành được ẩn khỏi Gantt (Kanban và danh sách vẫn hiển thị đầy đủ)
-    const plain = list.filter(t => $('showDone').checked || t.status !== 'Hoàn thành');
+    // Việc đã xong: chỉ hiện trong 7 ngày gần đây (tính theo lần cập nhật cuối); cũ hơn thì ẩn trừ khi bật "Hiện tất cả"
+    const DONE_DAYS = 7;
+    const recentDone = t => {
+      const ts = Date.parse(t.updatedAt);
+      return Number.isFinite(ts) && (Date.now() - ts) / 86400000 <= DONE_DAYS;
+    };
+    const plain = list.filter(t => t.status !== 'Hoàn thành' || $('showDone').checked || recentDone(t));
     const dated = plain.filter(t => t.startDate || t.deadline);
     const undated = plain.length - dated.length;
     $('noDateNote').textContent = undated ? L('noDate')(undated) : '';
@@ -1308,6 +1314,18 @@
   };
 
   $('reloadBtn').onclick = pullFromSheet;
+  // Ẩn/hiện danh sách công việc (dạng bảng); nhớ lựa chọn cho lần mở sau
+  let showList = localStorage.getItem('showList') === '1';
+  function applyListToggle() {
+    $('taskList').style.display = showList ? '' : 'none';
+    $('listChevron').textContent = showList ? '▾' : '▸';
+  }
+  $('listToggle').onclick = () => {
+    showList = !showList;
+    localStorage.setItem('showList', showList ? '1' : '0');
+    applyListToggle();
+  };
+  applyListToggle();
   $('showDone').checked = localStorage.getItem('showDone') === '1';
   $('showDone').onchange = () => {
     localStorage.setItem('showDone', $('showDone').checked ? '1' : '0');
