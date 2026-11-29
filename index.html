@@ -194,6 +194,30 @@
     .stat b { font-size:1.3rem; }
     .projects { grid-template-columns:1fr; }
   }
+
+  /* ===== KANBAN: gọn, dễ theo dõi trên PC và iPhone ===== */
+  .board { gap:12px; align-items:stretch; }
+  .col { display:flex; flex-direction:column; max-height:70vh; padding:0; overflow:hidden; border-top:4px solid var(--todo); }
+  .col[data-status="Đang làm"] { border-top-color:var(--primary); }
+  .col[data-status="Hoàn thành"] { border-top-color:var(--done); }
+  .col h3 { position:sticky; top:0; z-index:1; margin:0; padding:10px 12px; background:var(--col); font-size:.9rem; }
+  .col .items { overflow-y:auto; padding:8px 8px 10px; flex:1; min-height:0; }
+  .col .empty { padding:12px; font-size:.85rem; }
+  .kcard { padding:8px 10px; margin-bottom:6px; border-left-width:3px; }
+  .kcard .t { font-size:.9rem; line-height:1.3; margin-bottom:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .kcard .meta { font-size:.72rem; gap:4px; }
+  .kcard .meta .badge { padding:1px 6px; }
+  .kcard .n { font-size:.78rem; margin-top:4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .kcard .actions { margin-top:6px; gap:4px; }
+  .kcard .actions button.icon-btn { padding:2px 7px; font-size:.85rem; }
+
+  /* Điện thoại: các cột vuốt ngang, mỗi cột một màn hình */
+  @media (max-width:800px) {
+    .board { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:84%; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; padding-bottom:6px; }
+    .col { scroll-snap-align:start; max-height:65vh; }
+    .kcard .actions button.icon-btn { min-height:34px; padding:4px 10px; font-size:1rem; }
+    .kcard .t { font-size:.95rem; }
+  }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -233,10 +257,6 @@
     </div>
 
     <div id="ganttView">
-      <div style="margin-bottom:18px">
-        <h3 style="margin:0 0 10px;font-size:.95rem" data-i18n="projectProgress"></h3>
-        <div class="projects" id="projectStats"></div>
-      </div>
       <div class="g-legend">
         <span><i style="background:#94a3b8"></i><span data-i18n="st_todo"></span></span>
         <span><i style="background:var(--primary)"></i><span data-i18n="st_doing"></span></span>
@@ -256,6 +276,10 @@
         <div class="col" data-status="Hoàn thành"><h3><b data-i18n="st_done"></b> <span id="c2">0</span></h3><div class="items"></div></div>
       </div>
     </div>
+      <div style="margin-top:20px;margin-bottom:18px">
+        <h3 style="margin:0 0 10px;font-size:.95rem" data-i18n="projectProgress"></h3>
+        <div class="projects" id="projectStats"></div>
+      </div>
     <div id="listView" style="margin-top:20px">
       <div class="stats" id="stats" style="margin-bottom:14px"></div>
       <h3 style="margin:0 0 10px;font-size:.95rem" data-i18n="listTitle"></h3>
